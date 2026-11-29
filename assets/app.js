@@ -63,6 +63,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ev.classList.add('selected');
         activeEv = ev;
         updateCalculator();
+        trackHoldingEvent('select_tarifa', `${ev.dataset.day || ''} · ${ev.dataset.slot || ''}`.trim());
       });
     });
 
@@ -95,4 +96,104 @@ document.addEventListener('DOMContentLoaded', () => {
       if (e.key === 'ArrowRight') show(idx + 1);
     });
   }
+
+  // Holding Analytics — Telemetría sin cookies (0 €/mes · 100% RGPD) + Tracking de WhatsApp
+  initHoldingTelemetry();
 });
+
+const HOLDING_TELEMETRY_API = 'https://www.sivisecraft.es';
+const HOLDING_PROJECT = 'espaciosintra';
+
+function trackHoldingEvent(eventName, eventTarget = '') {
+  if (window.location.pathname.startsWith('/admin')) return;
+  const payload = JSON.stringify({
+    project: HOLDING_PROJECT,
+    event_name: eventName,
+    event_target: String(eventTarget || '').slice(0, 128)
+  });
+  const url = `${HOLDING_TELEMETRY_API}/api/events`;
+  try {
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon(url, new Blob([payload], { type: 'text/plain' }));
+      return;
+    }
+  } catch (_e) {}
+  fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    body: payload,
+    keepalive: true
+  }).catch(() => {});
+}
+
+function initHoldingTelemetry() {
+  if (window.location.pathname.startsWith('/admin')) return;
+  const sessionId = (crypto.randomUUID
+    ? crypto.randomUUID()
+    : Math.random().toString(36).slice(2) + Date.now().toString(36));
+  const startTs = Date.now();
+  const params = new URLSearchParams(window.location.search);
+  const utm = params.get('utm_source') || params.get('ref') || '';
+  const rawRef = document.referrer || '';
+  const externalRef = rawRef && !rawRef.includes('espaciosintra.es') ? rawRef : '';
+  const cleanPath = window.location.pathname || '/';
+
+  const sendPing = (isUnload = false) => {
+    const elapsedSec = Math.min(3600, Math.max(1, Math.round((Date.now() - startTs) / 1000)));
+    const payload = JSON.stringify({
+      project: HOLDING_PROJECT,
+      session_id: sessionId,
+      path: cleanPath,
+      referrer: utm || externalRef || '',
+      duration_sec: elapsedSec
+    });
+    const url = `${HOLDING_TELEMETRY_API}/api/telemetry`;
+    if (isUnload && navigator.sendBeacon) {
+      try {
+        navigator.sendBeacon(url, new Blob([payload], { type: 'text/plain' }));
+        return;
+      } catch (_e) {}
+    }
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: payload,
+      keepalive: true
+    }).catch(() => {});
+  };
+
+  sendPing(false);
+  setInterval(() => {
+    if (document.visibilityState === 'visible') sendPing(false);
+  }, 20000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') sendPing(true);
+  });
+  window.addEventListener('pagehide', () => sendPing(true));
+
+  // Tracking global de clics a WhatsApp y teléfono en todas las páginas
+  document.addEventListener('click', (e) => {
+    const link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!link) return;
+    const href = (link.getAttribute('href') || '').toLowerCase();
+
+    if (href.includes('wa.me') || href.includes('whatsapp.com')) {
+      let zone = 'contenido';
+      if (link.id === 'calc-wa-btn') {
+        const calcTitle = document.getElementById('calc-title');
+        zone = calcTitle && calcTitle.textContent
+          ? `calculadora: ${calcTitle.textContent.trim()}`
+          : 'calculadora';
+      } else if (link.closest('#mobile-drawer')) {
+        zone = 'menu_movil';
+      } else if (link.closest('header')) {
+        zone = 'header';
+      } else if (link.closest('footer')) {
+        zone = 'footer';
+      }
+      trackHoldingEvent('click_whatsapp', `${zone} (${cleanPath})`);
+    } else if (href.startsWith('tel:')) {
+      trackHoldingEvent('click_phone', cleanPath);
+    }
+  });
+}

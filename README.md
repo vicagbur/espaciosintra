@@ -27,7 +27,13 @@ Todas las URLs originales de Framer se han mantenido mediante carpetas con `inde
 | `/proteccion_datos/` | Protección de datos. |
 | `/uso_cookies/` | Política de uso de cookies. |
 | `/gracias/` | Página de agradecimientos. |
+| `/admin/` | Panel privado de estadísticas (**Holding Analytics**, `noindex`) conectado a Cloudflare D1 (`?project=espaciosintra`). |
 | `404.html` | Página de error personalizada con vuelta al inicio. |
+
+### Telemetría sin cookies (`holding-analytics` · 0 €/mes · 100% RGPD)
+- Implementada en [`assets/app.js`](assets/app.js) (`initHoldingTelemetry` + `trackHoldingEvent`) y respaldada por el Cloudflare Worker + D1 del holding (`https://www.sivisecraft.es`, tablas aisladas `espaciosintra_telemetry` y `espaciosintra_events`).
+- **Métricas registradas:** visitas, visitantes únicos (hash irreversible sin guardar IP), tiempo activo, retención, móvil vs escritorio, fuentes de tráfico, páginas más vistas, selección de turnos en `/tarifas/` y **clics a WhatsApp** (con origen exacto: calculadora, header, menú móvil, footer o contenido) y teléfono.
+- **Endpoint para el parte diario:** `GET https://www.sivisecraft.es/api/admin/stats?project=espaciosintra` (cabecera `X-Admin-Key`).
 
 ### Activos 100% locales (0% dependencia de Framer)
 Se han descargado y almacenado en `img/` todos los activos originales:
