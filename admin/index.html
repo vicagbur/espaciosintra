@@ -159,9 +159,25 @@
     .bar-desktop { background: var(--cobalt); }
     .empty { color: var(--muted); font-size: 0.86rem; font-style: italic; }
     .hidden { display: none !important; }
+    .mondrian-bar { display: flex; height: 8px; width: 100%; border-bottom: 2px solid #0c0d0f; }
+    .mb-r { width: 22%; background: #e73a3c; border-right: 2px solid #0c0d0f; }
+    .mb-y { width: 14%; background: #f1bf24; border-right: 2px solid #0c0d0f; }
+    .mb-w { flex: 1; background: #fcfbf9; border-right: 2px solid #0c0d0f; }
+    .mb-b { width: 24%; background: #1655d4; }
+    .holding-nav { background: #f5f3ee; border-bottom: 2px solid #0c0d0f; padding: 8px 18px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.82rem; font-weight: 700; color: #0c0d0f; }
+    .holding-nav a { color: #0c0d0f; text-decoration: none; padding: 4px 10px; border: 1.5px solid #0c0d0f; background: #fff; }
+    .holding-nav a.active { background: #0c0d0f; color: #fff; }
   </style>
 </head>
 <body>
+  <div class="mondrian-bar"><div class="mb-r"></div><div class="mb-y"></div><div class="mb-w"></div><div class="mb-b"></div></div>
+  <nav class="holding-nav">
+    <span>Paneles del Holding:</span>
+    <a href="https://vadvent.fly.dev/admin">🎄 vAdvent</a>
+    <a href="https://www.sivisecraft.es/admin">🛠️ SiviseCraft</a>
+    <a href="https://www.espaciosintra.es/admin/" class="active">🎉 Espacio Sintra</a>
+    <a href="https://www.sivisestudio.es/admin/">🎨 Sivise Studio</a>
+  </nav>
   <header>
     <div>
       <h1>Espacio Sintra · Analítica Web</h1>
