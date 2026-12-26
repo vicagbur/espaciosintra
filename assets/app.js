@@ -72,6 +72,67 @@ document.addEventListener('DOMContentLoaded', () => {
     updateCalculator();
   }
 
+  // Quick Shift Shortcuts on /reservar/ (CRO)
+  const quickBtns = Array.from(document.querySelectorAll('.quick-shift-btn'));
+  const quickTitle = document.getElementById('quick-title');
+  const quickSub = document.getElementById('quick-sub');
+  const quickPrice = document.getElementById('quick-price');
+  const quickWaBtn = document.getElementById('quick-wa-btn');
+
+  if (quickBtns.length && quickTitle && quickSub && quickPrice && quickWaBtn) {
+    let activeQuick = document.querySelector('.quick-shift-btn.selected') || quickBtns[0];
+
+    const updateQuickReserve = (btn) => {
+      const shortcut = btn.dataset.shortcut || '';
+      const label = btn.dataset.label || '';
+      const day = btn.dataset.day || '';
+      const slot = btn.dataset.slot || '';
+      const hours = btn.dataset.hours || '';
+      const price = Number(btn.dataset.price || 0);
+      const extraHour = btn.dataset.extra || '';
+
+      quickTitle.textContent = `${label} · ${hours}`;
+      quickSub.textContent = `Tarifa base: ${price} € · Hora extra: ${extraHour} · Reserva con 50 € + fianza 100 €`;
+      quickPrice.textContent = `${price} €`;
+      quickWaBtn.dataset.shortcut = shortcut;
+
+      const msgParts = [
+        '¡Hola Espacio Sintra! Me gustaría consultar disponibilidad para:',
+        `• Turno: ${label} (${day} — ${slot}, ${hours}) [${price}€]`,
+        '¿Qué fechas tenéis libres?'
+      ];
+      quickWaBtn.href = `https://api.whatsapp.com/send?phone=34681015983&text=${encodeURIComponent(msgParts.join('\n'))}`;
+    };
+
+    quickBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        quickBtns.forEach((b) => {
+          b.classList.remove('selected');
+          b.setAttribute('aria-pressed', 'false');
+        });
+        btn.classList.add('selected');
+        btn.setAttribute('aria-pressed', 'true');
+        activeQuick = btn;
+        updateQuickReserve(btn);
+
+        const label = btn.dataset.label || `${btn.dataset.day || ''} · ${btn.dataset.slot || ''}`.trim();
+        const shortcut = btn.dataset.shortcut || label;
+        trackHoldingEvent('select_tarifa', `atajo_reservar: ${label}`);
+        trackHoldingEvent('select_quick_shift', shortcut);
+
+        const ctaPanel = document.getElementById('quick-cta-panel');
+        if (ctaPanel && window.innerWidth <= 810) {
+          const rect = ctaPanel.getBoundingClientRect();
+          if (rect.bottom > window.innerHeight || rect.top < 0) {
+            ctaPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        }
+      });
+    });
+
+    updateQuickReserve(activeQuick);
+  }
+
   // Galeria lightbox
   const galleryImgs = Array.from(document.querySelectorAll('.galeria-item img'));
   const lightbox = document.getElementById('lightbox');
@@ -184,6 +245,12 @@ function initHoldingTelemetry() {
         zone = calcTitle && calcTitle.textContent
           ? `calculadora: ${calcTitle.textContent.trim()}`
           : 'calculadora';
+      } else if (link.id === 'quick-wa-btn') {
+        const shortcut = link.dataset.shortcut || 'default';
+        const quickTitle = document.getElementById('quick-title');
+        zone = quickTitle && quickTitle.textContent
+          ? `atajo_reservar [${shortcut}]: ${quickTitle.textContent.trim()}`
+          : `atajo_reservar [${shortcut}]`;
       } else if (link.closest('#mobile-drawer')) {
         zone = 'menu_movil';
       } else if (link.closest('header')) {
